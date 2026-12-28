@@ -1,26 +1,26 @@
-# Управление: палитра и обои / Color and Wallpapers Control
+# Color and Wallpapers Control / Управление: палитра и обои
 
-Android-приложение (Kotlin, Jetpack Compose): live-обои с ручным контролем системной палитры и ротацией обоев из пользовательских папок.
+Android app (Kotlin, Jetpack Compose): a live wallpaper with manual system palette control and wallpaper rotation from user folders.
 
-## Что делает
+## Features
 
-- **Палитра** — ручной выбор из 12 пресетов (включая тёмные) или свой цвет через HSV-пикер. Применяется через `WallpaperService.Engine.onComputeColors()` — независимо от того, какая картинка сейчас на обоях. Обходит баг HyperOS/MIUI, когда Monet-палитра «уезжает» в коричневый.
-- **Ротация обоев** — до 20k+ изображений из папок и отдельных файлов. Режимы: по кругу, случайно (без частых повторов), по папкам, по очереди папок. Интервал от 30 сек, заполнение: заполнить / вписать (с фоном и без) / растянуть.
-- **Два экрана** — отдельные настройки для главного экрана и экрана блокировки; опция «одинаковые обои на обоих экранах».
-- **Без root и без WRITE_SECURE_SETTINGS** — только `MANAGE_EXTERNAL_STORAGE` для доступа к файлам.
+- **Palette** — pick from 12 presets (including dark variants) or a custom color via an HSV picker. Applied through `WallpaperService.Engine.onComputeColors()` — independent of the current wallpaper image. Works around the HyperOS/MIUI bug where the Monet palette turns brown.
+- **Wallpaper rotation** — 20k+ images from folders and individual files. Orders: sequential, random (no immediate repeats), by folders, round-robin folders. Interval from 30 s; fill modes: fill / fit (with background) / fit (plain) / stretch.
+- **Two screens** — separate settings for home and lock screen; "same wallpaper on both screens" option.
+- **No root, no WRITE_SECURE_SETTINGS** — only `MANAGE_EXTERNAL_STORAGE` for file access.
 
-## Сборка
+## Build
 
 ```bash
 ./gradlew assembleDebug     # debug APK
-./gradlew assembleRelease   # release APK (подписан debug-ключом, для личного использования)
+./gradlew assembleRelease   # release APK (debug-key signed, for personal use)
 ```
 
-Требуется Android SDK (compileSdk 35), `ANDROID_HOME`.
+Requires Android SDK (compileSdk 35), `ANDROID_HOME`.
 
-## Структура
+## Structure
 
-- `wallpaper/` — WallpaperService, Engine, рендерер
-- `data/` — SettingsStore (SharedPreferences+JSON), WallpaperRepository (очереди ротации), PaletteStore
-- `ui/` — Compose-экраны: палитра, дерево папок, настройки
-- `VISION.md`, `IMPLEMENTATION.md`, `PALETTE-RESEARCH.md` — спецификация и заметки по ресёрчу
+- `wallpaper/` — WallpaperService, Engine, renderer
+- `data/` — SettingsStore (SharedPreferences+JSON), WallpaperRepository (rotation queues), PaletteStore
+- `ui/` — Compose screens: palette, folder tree, settings
+- `VISION.md`, `IMPLEMENTATION.md`, `PALETTE-RESEARCH.md` — spec and research notes
