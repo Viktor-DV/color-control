@@ -16,7 +16,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.colorcontrol.R
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.colorcontrol.data.*
@@ -124,7 +126,7 @@ fun FolderTabScreen(
         Column(Modifier.fillMaxSize()) {
             if (tab == 1 && store.lockSameAsHome) {
                 Text(
-                    "Синхронизировано с главным экраном",
+                    stringResource(R.string.synced_with_home),
                     color = TextDim, style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
@@ -145,7 +147,7 @@ fun FolderTabScreen(
                     onClick = onPreview,
                     modifier = Modifier.weight(1.6f),
                 ) {
-                    Text("Предпросмотр", color = TextColor,
+                    Text(stringResource(R.string.btn_preview), color = TextColor,
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1, softWrap = false)
                 }
@@ -155,7 +157,7 @@ fun FolderTabScreen(
                 if (files.isNotEmpty()) {
                     item {
                         Text(
-                            "Изображения",
+                            stringResource(R.string.images_section),
                             color = TextDim, style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
                         )

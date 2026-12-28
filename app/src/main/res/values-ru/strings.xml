@@ -2,4 +2,52 @@
 <resources>
     <string name="app_name">Управление: палитра и обои</string>
     <string name="wallpaper_desc">Обои «Управление: палитра и обои»</string>
+
+    <string name="access_title">Нужен доступ ко всем файлам</string>
+    <string name="access_desc">Приложение работает с обоями из любых папок.\nВыдай доступ в настройках системы.</string>
+    <string name="grant_access">Выдать доступ</string>
+
+    <string name="btn_make_wallpaper">Сделать обоями</string>
+    <string name="btn_apply">Применить</string>
+    <string name="btn_settings">Настройки</string>
+    <string name="btn_palette">Палитра</string>
+    <string name="btn_preview">Предпросмотр</string>
+
+    <string name="tab_home">Главный экран</string>
+    <string name="tab_lock">Экран блокировки</string>
+
+    <string name="toast_no_wallpapers">Обои не заданы</string>
+    <string name="toast_no_wallpapers_yet">Пока нет обоев</string>
+    <string name="toast_open_failed">Не удалось открыть</string>
+
+    <string name="open_in_files">Открыть в проводнике</string>
+    <string name="close">Закрыть</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+
+    <string name="opt_same_wallpaper">Одинаковые обои на обоих экранах</string>
+    <string name="opt_same_wallpaper_hint">Экран блокировки повторяет обои и настройки главного экрана</string>
+    <string name="opt_autoswitch">Автосмена</string>
+    <string name="interval_sec">Интервал, сек</string>
+    <string name="order_label">Порядок</string>
+    <string name="fill_label">Заполнение</string>
+
+    <string name="order_sequential">По кругу</string>
+    <string name="order_random">Случайно</string>
+    <string name="order_by_folders">По папкам</string>
+    <string name="order_round_robin">По очереди папок</string>
+
+    <string name="fill_crop">Заполнить</string>
+    <string name="fill_fit_plain">Вписать без фона</string>
+    <string name="fill_fit_bg">Вписать с фоном</string>
+    <string name="fill_stretch">Растянуть</string>
+
+    <string name="custom">Своя</string>
+    <string name="color_primary">Основной</string>
+    <string name="color_secondary">Второй</string>
+    <string name="color_tertiary">Третий</string>
+
+    <string name="synced_with_home">Синхронизировано с главным экраном</string>
+    <string name="images_section">Изображения</string>
+    <string name="picker_add">Добавить (%1$d)</string>
 </resources>

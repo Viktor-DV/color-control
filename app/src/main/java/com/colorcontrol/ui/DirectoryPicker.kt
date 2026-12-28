@@ -10,8 +10,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.colorcontrol.R
 import com.colorcontrol.data.FolderIndex
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +52,7 @@ fun DirectoryPickerScreen(
                 Modifier.fillMaxWidth().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismiss) { Text("Отмена", color = TextDim) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = TextDim) }
                 Text(
                     current.absolutePath,
                     color = TextDim,
@@ -60,7 +62,7 @@ fun DirectoryPickerScreen(
                     style = MaterialTheme.typography.labelMedium,
                 )
                 TextButton(onClick = { onAdd(selected.map { File(it) }) }) {
-                    Text("Добавить (${selected.size})", color = TextColor)
+                    Text(stringResource(R.string.picker_add, selected.size), color = TextColor)
                 }
             }
 

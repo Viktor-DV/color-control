@@ -19,8 +19,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.colorcontrol.R
 import com.colorcontrol.data.FillMode
 import com.colorcontrol.data.PaletteStore
 import com.colorcontrol.data.RotationOrder
@@ -65,12 +67,12 @@ fun RotationSettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Настройки", color = TextColor) },
+        title = { Text(stringResource(R.string.btn_settings), color = TextColor) },
         text = {
             Column {
                 // общие обои на оба экрана
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Одинаковые обои на обоих экранах", color = TextColor,
+                    Text(stringResource(R.string.opt_same_wallpaper), color = TextColor,
                         modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Switch(
                         checked = sameAsHome,
@@ -83,7 +85,7 @@ fun RotationSettingsDialog(
                 }
                 if (sameAsHome) {
                     Text(
-                        "Экран блокировки повторяет обои и настройки главного экрана",
+                        stringResource(R.string.opt_same_wallpaper_hint),
                         color = TextDim, style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -93,7 +95,7 @@ fun RotationSettingsDialog(
 
                 // вкладки: для какого экрана настраиваем
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Главный экран" to 0, "Экран блокировки" to 1).forEach { (label, i) ->
+                    listOf(R.string.tab_home to 0, R.string.tab_lock to 1).forEach { (labelRes, i) ->
                         val selected = innerTab == i
                         OutlinedButton(
                             onClick = { innerTab = i },
@@ -101,16 +103,16 @@ fun RotationSettingsDialog(
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (selected) Color(0xFF2E4A6B) else Color.Transparent,
                             ),
-                        ) { Text(label, color = TextColor, style = MaterialTheme.typography.labelMedium) }
+                        ) { Text(stringResource(labelRes), color = TextColor, style = MaterialTheme.typography.labelMedium) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Автосмена", color = TextColor, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.opt_autoswitch), color = TextColor, modifier = Modifier.weight(1f))
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Интервал, сек", color = TextDim, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.interval_sec), color = TextDim, style = MaterialTheme.typography.labelMedium)
                 OutlinedTextField(
                     value = interval,
                     onValueChange = { interval = it.filter(Char::isDigit) },
@@ -121,7 +123,7 @@ fun RotationSettingsDialog(
                 // две колонки: порядок | заполнение
                 Row(Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
-                        Text("Порядок", color = TextDim, style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.order_label), color = TextDim, style = MaterialTheme.typography.labelMedium)
                         orderOptions.forEach { (label, o) ->
                             Row(
                                 Modifier.fillMaxWidth().clickable { order = o }
@@ -129,12 +131,12 @@ fun RotationSettingsDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 RadioButton(selected = order == o, onClick = { order = o })
-                                Text(label, color = TextColor, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(label), color = TextColor, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("Заполнение", color = TextDim, style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.fill_label), color = TextDim, style = MaterialTheme.typography.labelMedium)
                         fillOptions.forEach { (label, f) ->
                             Row(
                                 Modifier.fillMaxWidth().clickable { fill = f }
@@ -142,7 +144,7 @@ fun RotationSettingsDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 RadioButton(selected = fill == f, onClick = { fill = f })
-                                Text(label, color = TextColor, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(label), color = TextColor, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -153,23 +155,23 @@ fun RotationSettingsDialog(
             TextButton(onClick = {
                 onSave(effTab, TabSettings(enabled, interval.toIntOrNull()?.coerceIn(1, 86400) ?: 300, order, fill))
                 onDismiss()
-            }) { Text("Сохранить", color = TextColor) }
+            }) { Text(stringResource(R.string.save), color = TextColor) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = TextColor) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = TextColor) } },
     )
 }
 
 private val orderOptions = listOf(
-    "По кругу" to RotationOrder.SEQUENTIAL,
-    "Случайно" to RotationOrder.RANDOM,
-    "По папкам" to RotationOrder.BY_FOLDERS,
-    "По очереди папок" to RotationOrder.ROUND_ROBIN_FOLDERS,
+    R.string.order_sequential to RotationOrder.SEQUENTIAL,
+    R.string.order_random to RotationOrder.RANDOM,
+    R.string.order_by_folders to RotationOrder.BY_FOLDERS,
+    R.string.order_round_robin to RotationOrder.ROUND_ROBIN_FOLDERS,
 )
 private val fillOptions = listOf(
-    "Заполнить" to FillMode.FILL,
-    "Вписать без фона" to FillMode.FIT_PLAIN,
-    "Вписать с фоном" to FillMode.FIT,
-    "Растянуть" to FillMode.STRETCH,
+    R.string.fill_crop to FillMode.FILL,
+    R.string.fill_fit_plain to FillMode.FIT_PLAIN,
+    R.string.fill_fit_bg to FillMode.FIT,
+    R.string.fill_stretch to FillMode.STRETCH,
 )
 
 // ---------- Палитра ----------
@@ -209,7 +211,7 @@ fun PaletteDialog(
             border = BorderStroke(1.dp, Color(0xFF3A3A3A)),
         ) {
             Column(Modifier.padding(16.dp).heightIn(max = 640.dp)) {
-                Text("Палитра", color = TextColor, style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.btn_palette), color = TextColor, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(12.dp))
 
                 // живое превью выбора — обведенная карточка
@@ -272,8 +274,9 @@ fun PaletteDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)))
-                                Text(listOf("Primary", "Sec", "Tert")[i], color = TextDim,
-                                    style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(
+                                    listOf(R.string.color_primary, R.string.color_secondary, R.string.color_tertiary)[i]
+                                ), color = TextDim, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -299,7 +302,7 @@ fun PaletteDialog(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 4.dp),
                     ) {
-                        Text("Отмена", color = TextDim,
+                        Text(stringResource(R.string.cancel), color = TextDim,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1, softWrap = false)
                     }
@@ -311,7 +314,7 @@ fun PaletteDialog(
                         ),
                         contentPadding = PaddingValues(horizontal = 4.dp),
                     ) {
-                        Text("Своя", color = TextColor,
+                        Text(stringResource(R.string.custom), color = TextColor,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1, softWrap = false)
                     }
@@ -325,7 +328,7 @@ fun PaletteDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8AB4FF)),
                         contentPadding = PaddingValues(horizontal = 4.dp),
                     ) {
-                        Text("Применить", color = Color.White,
+                        Text(stringResource(R.string.btn_apply), color = Color.White,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1, softWrap = false)
                     }

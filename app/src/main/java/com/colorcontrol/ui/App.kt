@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.colorcontrol.R
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -72,14 +74,14 @@ private fun AccessGate(onGrant: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Нужен доступ ко всем файлам", color = Text, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.access_title), color = Text, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Приложение работает с обоями из любых папок.\nВыдай доступ в настройках системы.",
+            stringResource(R.string.access_desc),
             color = TextDim, style = MaterialTheme.typography.bodyMedium,
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onGrant) { Text("Выдать доступ", color = Color.White) }
+        Button(onClick = onGrant) { Text(stringResource(R.string.grant_access), color = Color.White) }
     }
 }
 
@@ -104,7 +106,7 @@ private fun MainScreen() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PalettePreview(palette, Modifier.weight(1f))
-            TextButton(onClick = { showPalette = true }) { Text("Палитра", color = Text) }
+            TextButton(onClick = { showPalette = true }) { Text(stringResource(R.string.btn_palette), color = Text) }
         }
 
         // --- Кнопки, сетка 2 столбца ---
@@ -116,11 +118,11 @@ private fun MainScreen() {
         fun viewOrToast(i: Int) {
             val p = currentWallpaper(i)
             if (p != null) viewImage = p
-            else Toast.makeText(context, "Обои не заданы", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(context, context.getString(R.string.toast_no_wallpapers), Toast.LENGTH_SHORT).show()
         }
         val buttons = listOfNotNull(
             if (!ColorWallpaperService.isWallpaperActive()) {
-                "Сделать обоями" to {
+                stringResource(R.string.btn_make_wallpaper) to {
                     val intent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                         .putExtra(
                             android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
@@ -166,19 +168,19 @@ private fun MainScreen() {
                 enabled = dirty,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8AB4FF)),
-            ) { Text("Применить", color = Color.White) }
+            ) { Text(stringResource(R.string.btn_apply), color = Color.White) }
             OutlinedButton(
                 onClick = { showRotation = true },
                 modifier = Modifier.weight(1f),
-            ) { Text("Настройки", color = Text) }
+            ) { Text(stringResource(R.string.btn_settings), color = Text) }
         }
 
         Spacer(Modifier.height(8.dp))
 
         // --- Вкладки ---
         TabRow(selectedTabIndex = tab, containerColor = Surface) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Главный экран", color = Text) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Экран блокировки", color = Text) })
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.tab_home), color = Text) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.tab_lock), color = Text) })
         }
 
         FolderTabScreen(
@@ -194,7 +196,12 @@ private fun MainScreen() {
     viewImage?.let { path ->
         AlertDialog(
             onDismissRequest = { viewImage = null },
-            title = { Text(if (path == store.lastImage(0)) "Главный экран" else "Экран блокировки", color = Text) },
+            title = {
+                Text(
+                    stringResource(if (path == store.lastImage(0)) R.string.tab_home else R.string.tab_lock),
+                    color = Text,
+                )
+            },
             text = {
                 Column {
                     AsyncImage(
@@ -207,11 +214,11 @@ private fun MainScreen() {
                     OutlinedButton(
                         onClick = { openInFiles(context, path) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Открыть в проводнике", color = Text) }
+                    ) { Text(stringResource(R.string.open_in_files), color = Text) }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewImage = null }) { Text("Закрыть", color = Text) }
+                TextButton(onClick = { viewImage = null }) { Text(stringResource(R.string.close), color = Text) }
             },
         )
     }
@@ -248,7 +255,7 @@ private fun MainScreen() {
 
 private fun openInFiles(context: android.content.Context, path: String?) {
     if (path == null) {
-        Toast.makeText(context, "Пока нет обоев", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.toast_no_wallpapers_yet), Toast.LENGTH_SHORT).show()
         return
     }
     // сначала пытаемся открыть РОДИТЕЛЬСКУЮ папку — так сработают
@@ -280,6 +287,6 @@ private fun openInFiles(context: android.content.Context, path: String?) {
             }
         )
     } catch (e: Exception) {
-        Toast.makeText(context, "Не удалось открыть", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.toast_open_failed), Toast.LENGTH_SHORT).show()
     }
 }
