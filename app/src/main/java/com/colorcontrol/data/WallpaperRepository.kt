@@ -34,6 +34,7 @@ class WallpaperRepository(context: Context) {
         scope.launch { rebuild(tab) }
     }
 
+    @Synchronized
     private fun rebuild(tab: Int) {
         val folders = store.folders(tab).filter { it.enabled }
         val groups = folders.mapNotNull { f ->
@@ -53,7 +54,8 @@ class WallpaperRepository(context: Context) {
     fun nextImage(tab: Int): String? {
         // lock может делить очередь с home
         val srcTab = if (tab == 1 && store.lockSameAsHome) 0 else tab
-        val src = sources[srcTab] ?: return null
+        // источника может ещё не быть (rebuild идёт в фоне) — строим синхронно
+        val src = sources[srcTab] ?: run { rebuild(srcTab); sources[srcTab] } ?: return null
         val path = src.next()
         if (path != null) store.saveLastImage(tab, path)
         return path
