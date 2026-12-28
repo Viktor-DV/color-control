@@ -44,7 +44,7 @@ class SettingsStore(context: Context) {
             rotationEnabled = prefs.getBoolean("${p}_rot", false),
             intervalSec = prefs.getInt("${p}_int", 300),
             order = RotationOrder.entries[prefs.getInt("${p}_ord", 0).coerceIn(0, 3)],
-            fillMode = FillMode.entries[prefs.getInt("${p}_fill", 0).coerceIn(0, 2)],
+            fillMode = FillMode.entries[prefs.getInt("${p}_fill", 0).coerceIn(0, FillMode.entries.size - 1)],
         )
     }
 

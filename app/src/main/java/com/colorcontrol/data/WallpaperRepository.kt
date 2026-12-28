@@ -63,6 +63,14 @@ class WallpaperRepository(context: Context) {
 
     fun currentSettings(tab: Int) = store.tabSettings(tab)
 
+    /** true, если path ещё покрывается включёнными папками/файлами вкладки. */
+    fun isEnabled(tab: Int, path: String): Boolean {
+        val t = if (tab == 1 && store.lockSameAsHome) 0 else tab
+        val parent = File(path).parent
+        return store.folders(t).any { it.enabled && it.path == parent } ||
+            store.files(t).any { it.enabled && it.path == path }
+    }
+
     fun lastImage(tab: Int): String? = store.lastImage(tab)
 
     fun paletteColors(): IntArray = PaletteStore.colorsFor(store)

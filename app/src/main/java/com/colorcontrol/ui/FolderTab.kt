@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.colorcontrol.data.*
+import com.colorcontrol.wallpaper.ColorWallpaperService
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,16 +50,26 @@ fun FolderTabScreen(
     var showPicker by remember { mutableStateOf(false) }
     var previews by remember { mutableStateOf(mapOf<String, Pair<Int, List<String>>>()) }
 
+    // если отключили источник текущей заставки — сразу меняем её
+    fun rotateIfCurrentDisabled() {
+        val cur = store.lastImage(effTab) ?: return
+        if (!repo.isEnabled(effTab, cur)) {
+            ColorWallpaperService.rotateNow(effTab)
+        }
+    }
+
     fun persist() {
         store.saveFolders(effTab, entries)
         repo.reload(effTab)
         onChanged()
+        rotateIfCurrentDisabled()
     }
 
     fun persistFiles() {
         store.saveFiles(effTab, files)
         repo.reload(effTab)
         onChanged()
+        rotateIfCurrentDisabled()
     }
 
     // одиночное изображение: копируем в приватную папку, дальше обычный путь

@@ -235,7 +235,10 @@ private fun MainScreen() {
             store = store,
             onSave = { targetTab, s ->
                 store.saveTabSettings(targetTab, s)
-                dirty = true
+                // «Сохранить» = сразу применить: перезагружаем и двигаем engine
+                repo.reload(0); repo.reload(1)
+                ColorWallpaperService.onConfigChanged()
+                dirty = false
             },
             onSyncChange = { dirty = true },
             onDismiss = { showRotation = false },

@@ -161,7 +161,7 @@ class ColorWallpaperService : WallpaperService() {
             }
         }
 
-        private fun rotateTab(tab: Int) {
+        fun rotateTab(tab: Int) { // вызывается и из companion (rotateNow)
             io.launch {
                 val path = repo.nextImage(tab) ?: return@launch
                 val s = store.tabSettings(tab)
@@ -216,6 +216,11 @@ class ColorWallpaperService : WallpaperService() {
 
         fun onConfigChanged() {
             activeEngine?.onConfigChanged()
+        }
+
+        /** Немедленная смена обоев вкладки (напр. текущая папка отключена). */
+        fun rotateNow(tab: Int) {
+            activeEngine?.rotateTab(tab)
         }
 
         fun isWallpaperActive() = activeService != null
