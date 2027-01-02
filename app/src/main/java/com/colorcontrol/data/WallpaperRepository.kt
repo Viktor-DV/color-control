@@ -1,6 +1,8 @@
 package com.colorcontrol.data
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +22,14 @@ class WallpaperRepository(context: Context) {
     private val app = context.applicationContext
     private val store = SettingsStore(app)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val main = Handler(Looper.getMainLooper())
+
+    // inotify-наблюдатели за включёнными папками: внешние изменения
+    // (удалил файл/папку, докинул фото) → пересборка очереди
+    private val watcher = FolderWatcher { dir -> onFsChange(dir) }
+
+    /** Вызывается на main после каждой пересборки очереди вкладки. */
+    @Volatile var onQueueChanged: ((tab: Int) -> Unit)? = null
 
     // tab -> построенный источник
     private val sources = mutableMapOf<Int, TabSource>()
@@ -40,13 +50,43 @@ class WallpaperRepository(context: Context) {
         val groups = folders.mapNotNull { f ->
             val dir = File(f.path)
             if (!dir.isDirectory) null
-            else Group(dir.path, FolderIndex.directImages(dir).map { it.absolutePath })
+            else Group(dir.path, FolderIndex.directWallpapers(dir).map { it.absolutePath })
         }.filter { it.images.isNotEmpty() }
+        // «Избранное» — виртуальная папка: включённые лайки идут в очередь как группа
+        val favGroup = if (store.favoritesEnabled(tab)) {
+            val favFiles = store.favorites()
+                .map { File(it) }
+                .filter { it.isFile && FolderIndex.isWallpaper(it) }
+                .map { it.absolutePath }
+            if (favFiles.isNotEmpty()) listOf(Group(FAV_GROUP, favFiles)) else emptyList()
+        } else emptyList()
         // отдельные изображения — каждая как группа из одного файла, в конец очереди
         val fileGroups = store.files(tab).filter { it.enabled }
+            .filter { FolderIndex.isWallpaper(File(it.path)) }
             .map { Group(it.path, listOf(it.path)) }
-        sources[tab] = TabSource(groups + fileGroups, store.tabSettings(tab).order)
+        sources[tab] = TabSource(
+            groups + favGroup + fileGroups, store.tabSettings(tab).order,
+            favoritesProvider = { store.favorites() },
+        )
         sourceVersion[tab] = (sourceVersion[tab] ?: 0) + 1
+
+        // синхронизировать наблюдателей со свежим списком папок
+        val watch = (store.folders(0) + store.folders(1))
+            .filter { it.enabled }.map { it.path }.toSet()
+        main.post {
+            watcher.sync(watch)
+            onQueueChanged?.invoke(tab)
+        }
+    }
+
+    /** Изменение внутри наблюдаемой папки → пересобрать затронутые вкладки. */
+    private fun onFsChange(dir: String) {
+        val tabs = (0..1).filter { t ->
+            store.folders(t).any { it.enabled && it.path == dir }
+        }
+        // папка могла быть удалена — её запись ещё в store, пересобираем все
+        val targets = tabs.ifEmpty { listOf(0, 1) }
+        targets.forEach { t -> scope.launch { rebuild(t) } }
     }
 
     /** Следующий путь картинки для вкладки или null, если очередь пуста. */
@@ -68,7 +108,8 @@ class WallpaperRepository(context: Context) {
         val t = if (tab == 1 && store.lockSameAsHome) 0 else tab
         val parent = File(path).parent
         return store.folders(t).any { it.enabled && it.path == parent } ||
-            store.files(t).any { it.enabled && it.path == path }
+            store.files(t).any { it.enabled && it.path == path } ||
+            (store.favoritesEnabled(t) && path in store.favorites())
     }
 
     fun lastImage(tab: Int): String? = store.lastImage(tab)
@@ -89,9 +130,15 @@ class WallpaperRepository(context: Context) {
     }
 }
 
+private const val FAV_GROUP = "__favorites__"
+
 private class Group(val folderPath: String, val images: List<String>)
 
-private class TabSource(private val groups: List<Group>, private val order: RotationOrder) {
+private class TabSource(
+    private val groups: List<Group>,
+    private val order: RotationOrder,
+    private val favoritesProvider: () -> Set<String>,
+) {
     private val all = groups.flatMap { it.images }
     private val seq = all.toMutableList()
     private var seqIndex = 0
@@ -113,10 +160,12 @@ private class TabSource(private val groups: List<Group>, private val order: Rota
                 seq[seqIndex++].also { lastRandom = it }
             }
             RotationOrder.RANDOM -> {
-                var p = all[Random.nextInt(all.size)]
+                // лайкнутые обои выпадают чаще: вес FAV_WEIGHT против 1
+                val favs = favoritesProvider()
+                var p = weightedPick(all, favs)
                 var tries = 0
                 while (p == lastRandom && all.size > 1 && tries < 10) {
-                    p = all[Random.nextInt(all.size)]; tries++
+                    p = weightedPick(all, favs); tries++
                 }
                 lastRandom = p; p
             }
@@ -157,4 +206,20 @@ private class TabSource(private val groups: List<Group>, private val order: Rota
             }
         }
     }
+
+    private fun weightedPick(all: List<String>, favs: Set<String>): String {
+        if (favs.isEmpty()) return all[Random.nextInt(all.size)]
+        var total = 0
+        val weights = IntArray(all.size) { i ->
+            (if (all[i] in favs) FAV_WEIGHT else 1).also { total += it }
+        }
+        var r = Random.nextInt(total)
+        for (i in all.indices) {
+            r -= weights[i]
+            if (r < 0) return all[i]
+        }
+        return all.last()
+    }
+
+    private companion object { const val FAV_WEIGHT = 4 }
 }

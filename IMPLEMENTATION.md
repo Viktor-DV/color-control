@@ -297,6 +297,35 @@ app/src/main/
 - [ ] Батарея: %/час при включённой ротации.
 - [ ] 20k индекс: время скана папки, память.
 
+## 11.1 Известные недоделки (отложено по решению пользователя)
+
+- [ ] **ОТКРЫТЫЙ БАГ — галерея под системными кнопками (HyperOS 4,
+      Redmi Note 14)**: в полноэкранном `ImageGalleryDialog` сетка
+      картинок прокручивается под системной панелью навигации.
+      Пробовали: `navigationBarsPadding`, `contentPadding` (не
+      работает — это отступ конца контента, при скролле элементы
+      проходят сквозь него), `Modifier.padding` на гриде,
+      `WindowInsets` (в диалогах Android 15 приходят нулями —
+      известный баг), `decorFitsSystemWindows=false` (официальный
+      API), замер `rootWindowInsets` activity-окна + dimen
+      `navigation_bar_height` + пол 40dp. Полоса не появилась
+      на v0.2.2 — нужен `adb shell dumpsys window` / лог inset'ов
+      на устройстве, чтобы понять, что HyperOS делает с окном
+      диалога. Обходной вариант: показывать галерею не Dialog'ом,
+      а отдельным Activity/экраном внутри NavHost.
+- [ ] **Видео-обои**: проигрывание в live wallpaper не взлетело
+      (ExoPlayer + Surface: 30с задержка, чёрный экран, краш).
+      Сейчас видео вообще исключены из ротации (`isWallpaper`),
+      в галерее превью/плеер работают. Если вернёмся — пробовать
+      `setVideoSurfaceHolder` + SurfaceView-обёртку, смотреть logcat.
+- [ ] **«Открыть в проводнике»**: открывает папку через chooser
+      файловых менеджеров (SAF document URI / FileProvider /
+      resource/folder), но НЕ переносит к конкретному файлу —
+      стандартный intent не умеет «выделить файл в папке».
+      Универсального решения нет; вариант — цепочка intent'ов
+      под конкретные менеджеры (Solid Explorer и др.) с их
+      проприетарными extras.
+
 ## 12. Источники
 
 - AOSP WallpaperService.Engine (onComputeColors, notifyColorsChanged,

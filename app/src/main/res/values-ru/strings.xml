@@ -12,6 +12,7 @@
     <string name="btn_settings">Настройки</string>
     <string name="btn_palette">Палитра</string>
     <string name="btn_preview">Предпросмотр</string>
+    <string name="btn_restore">Восстановить</string>
 
     <string name="tab_home">Главный экран</string>
     <string name="tab_lock">Экран блокировки</string>
@@ -41,6 +42,7 @@
     <string name="fill_fit_plain">Вписать без фона</string>
     <string name="fill_fit_bg">Вписать с фоном</string>
     <string name="fill_stretch">Растянуть</string>
+    <string name="fill_smart">Умное</string>
 
     <string name="custom">Своя</string>
     <string name="color_primary">Основной</string>
@@ -50,4 +52,26 @@
     <string name="synced_with_home">Синхронизировано с главным экраном</string>
     <string name="images_section">Изображения</string>
     <string name="picker_add">Добавить (%1$d)</string>
+
+    <string name="gallery_delete_title">Удалить файлы?</string>
+    <string name="gallery_delete_text">%1$d файл(ов) будет удалено безвозвратно. Отменить нельзя.</string>
+    <string name="wallpaper_delete_title">Удалить текущие обои?</string>
+    <string name="file_delete_title">Удалить файл?</string>
+    <string name="btn_delete">Удалить</string>
+    <string name="selected_count">Выбрано: %1$d</string>
+    <string name="btn_select_all">Все</string>
+    <string name="no_images">Нет изображений</string>
+
+    <string name="favorites">Избранное</string>
+    <string name="favorites_subtitle">Понравившиеся обои</string>
+    <string name="favorites_help">«Избранное» — список обоев, отмеченных сердечком.\n\nФайлы не перемещаются и не копируются — хранится только список.\n\nЛайкнутые обои чаще выпадают при случайной ротации.\n\nПорядок отображения меняется кнопкой сортировки в галерее.</string>
+    <string name="fav_sort_added">По дате добавления</string>
+    <string name="fav_sort_name">По имени</string>
+    <string name="fav_sort_folder">По папке</string>
+    <string name="fav_sort_modified">По дате изменения</string>
+    <string name="add_widget">Добавить виджет на рабочий стол</string>
+    <string name="widget_add_unsupported">Ваш лаунчер не поддерживает закрепление виджетов</string>
+    <string name="widget_desc">Лайк текущих обоев</string>
+    <string name="widget_heart_desc">Избранное</string>
+    <string name="folder_missing">Папка не найдена</string>
 </resources>

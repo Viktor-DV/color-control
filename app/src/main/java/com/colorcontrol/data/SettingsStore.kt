@@ -5,7 +5,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class RotationOrder { SEQUENTIAL, RANDOM, BY_FOLDERS, ROUND_ROBIN_FOLDERS }
-enum class FillMode { FILL, FIT, STRETCH, FIT_PLAIN }
+enum class FillMode { FILL, FIT, STRETCH, FIT_PLAIN, SMART_AUTO }
+
+/** Порядок отображения избранного в галерее (ADDED = порядок лайков). */
+enum class FavSort { ADDED, NAME, FOLDER, MODIFIED }
 
 data class TabSettings(
     var rotationEnabled: Boolean = false,
@@ -89,6 +92,51 @@ class SettingsStore(context: Context) {
     var lockSameAsHome: Boolean
         get() = prefs.getBoolean("lock_same_as_home", false)
         set(v) = prefs.edit().putBoolean("lock_same_as_home", v).apply()
+
+    // ---- избранное: только список путей, файлы не перемещаются ----
+    // LinkedHashSet — порядок = порядок добавления в лайки
+    fun favorites(): Set<String> {
+        val s = prefs.getString("favorites", "[]") ?: "[]"
+        val out = LinkedHashSet<String>()
+        val arr = JSONArray(s)
+        for (i in 0 until arr.length()) out += arr.getString(i)
+        return out
+    }
+
+    private fun saveFavorites(set: Set<String>) {
+        val arr = JSONArray()
+        set.forEach { arr.put(it) }
+        prefs.edit().putString("favorites", arr.toString()).apply()
+    }
+
+    /** Явно задать порядок избранного (LinkedHashSet сохраняет порядок). */
+    fun setFavorites(order: Collection<String>) {
+        saveFavorites(LinkedHashSet(order))
+    }
+
+    /** Переключает лайк, возвращает новое состояние (true = лайкнут). */
+    fun toggleFavorite(path: String): Boolean {
+        val cur = favorites().toMutableSet()
+        val now = if (path in cur) { cur.remove(path); false } else { cur.add(path); true }
+        saveFavorites(cur)
+        return now
+    }
+
+    fun removeFavorites(paths: Collection<String>) {
+        val cur = favorites().toMutableSet()
+        if (cur.removeAll(paths.toSet())) saveFavorites(cur)
+    }
+
+    // порядок отображения избранного в галерее
+    var favSort: String
+        get() = prefs.getString("fav_sort", FavSort.ADDED.name) ?: FavSort.ADDED.name
+        set(v) = prefs.edit().putString("fav_sort", v).apply()
+
+    // «Избранное» как виртуальная папка: включено = лайки в ротации вкладки
+    fun favoritesEnabled(tab: Int): Boolean =
+        prefs.getBoolean("fav_enabled$tab", true)
+    fun saveFavoritesEnabled(tab: Int, v: Boolean) =
+        prefs.edit().putBoolean("fav_enabled$tab", v).apply()
 
     // ---- состояние ротации (персистим, чтобы не начинать с нуля) ----
     fun rotationIndex(tab: Int): Int = prefs.getInt("rot_idx$tab", 0)

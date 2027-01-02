@@ -2,7 +2,9 @@ package com.colorcontrol.data
 
 import java.io.File
 
-private val IMAGE_EXTS = setOf("jpg", "jpeg", "png", "webp", "heic", "heif")
+private val IMAGE_EXTS = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp")
+private val VIDEO_EXTS = setOf("mp4", "m4v", "mkv", "webm", "3gp", "mov", "avi")
+private val ANIM_EXTS = setOf("gif") // animated webp определяется декодером
 
 object FolderIndex {
 
@@ -11,8 +13,27 @@ object FolderIndex {
         return f.isFile && ext in IMAGE_EXTS
     }
 
-    fun directImages(dir: File): List<File> =
-        dir.listFiles()?.filter(::isImage) ?: emptyList()
+    fun isVideo(f: File): Boolean {
+        val ext = f.extension.lowercase()
+        return f.isFile && ext in VIDEO_EXTS
+    }
+
+    fun isAnimated(f: File): Boolean {
+        val ext = f.extension.lowercase()
+        return f.isFile && (ext in ANIM_EXTS || ext == "webp")
+    }
+
+    /** Всё, что может быть обоями: картинки, видео, гифки, анимированный webp. */
+    fun isMedia(f: File): Boolean = isImage(f) || isVideo(f) || isAnimated(f)
+
+    /** Кандидаты в обои: картинки и анимация; видео в ротацию не берём. */
+    fun isWallpaper(f: File): Boolean = isImage(f) || isAnimated(f)
+
+    fun directMedia(dir: File): List<File> =
+        dir.listFiles()?.filter(::isMedia) ?: emptyList()
+
+    fun directWallpapers(dir: File): List<File> =
+        dir.listFiles()?.filter(::isWallpaper) ?: emptyList()
 
     /** Рекурсивный обход: все подпапки (без скрытых). */
     fun subFolders(dir: File): List<File> =

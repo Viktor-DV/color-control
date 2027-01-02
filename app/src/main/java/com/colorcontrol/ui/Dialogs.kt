@@ -172,6 +172,7 @@ private val fillOptions = listOf(
     R.string.fill_fit_plain to FillMode.FIT_PLAIN,
     R.string.fill_fit_bg to FillMode.FIT,
     R.string.fill_stretch to FillMode.STRETCH,
+    R.string.fill_smart to FillMode.SMART_AUTO,
 )
 
 // ---------- Палитра ----------

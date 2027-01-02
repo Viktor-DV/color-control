@@ -18,13 +18,15 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import coil.compose.AsyncImage
 import com.colorcontrol.MainActivity
 import com.colorcontrol.data.PaletteStore
 import com.colorcontrol.data.SettingsStore
 import com.colorcontrol.data.WallpaperRepository
 import com.colorcontrol.wallpaper.ColorWallpaperService
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Тёмная тема по умолчанию
 private val Bg = Color(0xFF121212)
@@ -94,8 +96,20 @@ private fun MainScreen() {
     var showPalette by remember { mutableStateOf(false) }
     var showRotation by remember { mutableStateOf(false) }
     var viewImage by remember { mutableStateOf<String?>(null) }
-    var dirty by remember { mutableStateOf(false) } // есть несохранённые изменения → «Применить»
+    var confirmDelete by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var wpActive by remember { mutableStateOf(ColorWallpaperService.isWallpaperActive()) }
     var paletteVersion by remember { mutableIntStateOf(0) }
+
+    // обновлять статус обоев при возврате в приложение
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) wpActive = ColorWallpaperService.isWallpaperActive()
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
 
     val palette = remember(paletteVersion) { PaletteStore.colorsFor(store) }
 
@@ -120,60 +134,6 @@ private fun MainScreen() {
             if (p != null) viewImage = p
             else Toast.makeText(context, context.getString(R.string.toast_no_wallpapers), Toast.LENGTH_SHORT).show()
         }
-        val buttons = listOfNotNull(
-            if (!ColorWallpaperService.isWallpaperActive()) {
-                stringResource(R.string.btn_make_wallpaper) to {
-                    val intent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-                        .putExtra(
-                            android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                            android.content.ComponentName(
-                                context, ColorWallpaperService::class.java
-                            )
-                        )
-                    context.startActivity(intent)
-                }
-            } else null
-        )
-
-        buttons.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (label, action) ->
-                    OutlinedButton(
-                        onClick = action,
-                        modifier = Modifier.weight(1f).padding(vertical = 3.dp),
-                    ) {
-                        Text(label, color = Text,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1, softWrap = false)
-                    }
-                }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-
-        Spacer(Modifier.height(4.dp))
-
-        // --- Применить (лево) | Настройки (право) ---
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(
-                onClick = {
-                    repo.reload(tab); repo.reload(1 - tab)
-                    ColorWallpaperService.onConfigChanged()
-                    dirty = false
-                },
-                enabled = dirty,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8AB4FF)),
-            ) { Text(stringResource(R.string.btn_apply), color = Color.White) }
-            OutlinedButton(
-                onClick = { showRotation = true },
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.btn_settings), color = Text) }
-        }
 
         Spacer(Modifier.height(8.dp))
 
@@ -187,10 +147,22 @@ private fun MainScreen() {
             tab = tab,
             store = store,
             repo = repo,
-            onChanged = { dirty = true },
+            onChanged = { ColorWallpaperService.onConfigChanged() },
             onPreview = { viewOrToast(tab) },
+            onSettings = { showRotation = true },
             modifier = Modifier.weight(1f),
         )
+
+        // --- «Восстановить»: engine убит системой или обои перехвачены ---
+        if (!wpActive) {
+            Button(
+                onClick = { openLiveWallpaperPicker(context) },
+                modifier = Modifier.fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8AB4FF)),
+            ) { Text(stringResource(R.string.btn_restore), color = Color.White) }
+        }
     }
 
     viewImage?.let { path ->
@@ -204,9 +176,8 @@ private fun MainScreen() {
             },
             text = {
                 Column {
-                    AsyncImage(
-                        model = File(path),
-                        contentDescription = null,
+                    MediaThumb(
+                        File(path),
                         modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                         contentScale = ContentScale.Fit,
                     )
@@ -215,10 +186,45 @@ private fun MainScreen() {
                         onClick = { openInFiles(context, path) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.open_in_files), color = Text) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { confirmDelete = path },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.btn_delete), color = Color(0xFFE53935)) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { viewImage = null }) { Text(stringResource(R.string.close), color = Text) }
+            },
+        )
+    }
+
+    // удаление текущей заставки — с подтверждением
+    confirmDelete?.let { path ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(stringResource(R.string.wallpaper_delete_title), color = Text) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    viewImage = null
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { File(path).delete() }
+                        if (ok) {
+                            repo.reload(0); repo.reload(1)
+                            // если удалённая картинка была текущей — сразу следующая
+                            for (t in 0..1) {
+                                if (store.lastImage(t) == path) ColorWallpaperService.rotateNow(t)
+                            }
+                            ColorWallpaperService.onConfigChanged()
+                        }
+                    }
+                }) { Text(stringResource(R.string.btn_delete), color = Color(0xFFE53935)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) {
+                    Text(stringResource(R.string.cancel), color = Text)
+                }
             },
         )
     }
@@ -242,15 +248,25 @@ private fun MainScreen() {
             store = store,
             onSave = { targetTab, s ->
                 store.saveTabSettings(targetTab, s)
-                // «Сохранить» = сразу применить: перезагружаем и двигаем engine
                 repo.reload(0); repo.reload(1)
                 ColorWallpaperService.onConfigChanged()
-                dirty = false
             },
-            onSyncChange = { dirty = true },
+            onSyncChange = {
+                repo.reload(0); repo.reload(1)
+                ColorWallpaperService.onConfigChanged()
+            },
             onDismiss = { showRotation = false },
         )
     }
+}
+
+private fun openLiveWallpaperPicker(context: android.content.Context) {
+    val intent = Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+        .putExtra(
+            android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+            android.content.ComponentName(context, ColorWallpaperService::class.java)
+        )
+    context.startActivity(intent)
 }
 
 private fun openInFiles(context: android.content.Context, path: String?) {
@@ -258,35 +274,63 @@ private fun openInFiles(context: android.content.Context, path: String?) {
         Toast.makeText(context, context.getString(R.string.toast_no_wallpapers_yet), Toast.LENGTH_SHORT).show()
         return
     }
-    // сначала пытаемся открыть РОДИТЕЛЬСКУЮ папку — так сработают
-    // файловые менеджеры (mime resource/folder), а не просмотрщики фото
-    val parent = File(path).parentFile
+    val file = File(path)
+    val parent = file.parentFile
+    val pm = context.packageManager
+
+    // Кандидаты по убыванию «правильности»: папка через SAF document URI
+    // (DocumentsUI), папка через FileProvider, сам файл с честным mime.
+    val candidates = mutableListOf<Intent>()
+    if (parent != null && parent.absolutePath.startsWith("/storage/emulated/0")) {
+        val rel = parent.absolutePath.removePrefix("/storage/emulated/0").removePrefix("/")
+        val docUri = android.net.Uri.parse(
+            "content://com.android.externalstorage.documents/document/" +
+                android.net.Uri.encode("primary:$rel")
+        )
+        // только «папочные» mime — */* даёт chooser со всеми приложениями
+        // (контакты, галереи и т.д.), что бесполезно
+        for (mime in listOf("vnd.android.document/directory", "resource/folder")) {
+            candidates += Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(docUri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+    }
     if (parent != null && parent.exists()) {
         try {
             val dirUri = FileProvider.getUriForFile(
                 context, "${context.packageName}.fileprovider", parent
             )
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(dirUri, "resource/folder")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            )
+            candidates += Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(dirUri, "resource/folder")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } catch (_: Exception) { }
+    }
+    try {
+        val fileUri = FileProvider.getUriForFile(
+            context, "${context.packageName}.fileprovider", file
+        )
+        val mime = android.webkit.MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+        candidates += Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(fileUri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    } catch (_: Exception) { }
+
+    // Идём по кандидатам по порядку; для первого, у которого есть обработчики,
+    // показываем chooser — пользователь сам выбирает проводник.
+    // Один обработчик — открываем сразу без chooser.
+    for (intent in candidates) {
+        try {
+            val n = pm.queryIntentActivities(intent, 0).size
+            if (n == 0) continue
+            val launch = if (n == 1) intent
+            else Intent.createChooser(intent, null)
+            context.startActivity(launch)
             return
         } catch (_: Exception) { }
     }
-    // fallback — открыть сам файл
-    try {
-        val uri = FileProvider.getUriForFile(
-            context, "${context.packageName}.fileprovider", File(path)
-        )
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "image/*")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        )
-    } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.toast_open_failed), Toast.LENGTH_SHORT).show()
-    }
+    Toast.makeText(context, context.getString(R.string.toast_open_failed), Toast.LENGTH_SHORT).show()
 }
